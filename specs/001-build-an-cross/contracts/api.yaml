@@ -1,0 +1,951 @@
+openapi: 3.0.3
+info:
+  title: Technical Assessment API
+  description: API for cross-platform technical assessment PWA
+  version: 1.0.0
+  contact:
+    name: SeniorReviews Team
+servers:
+  - url: http://localhost:3000/api
+    description: Development server
+  - url: https://api.seniorreviews.com/api
+    description: Production server
+
+paths:
+  # OAuth Authentication Endpoints
+  /auth/google:
+    get:
+      summary: Initiate Google OAuth flow
+      description: Redirects to Google OAuth consent screen
+      tags: [OAuth Authentication]
+      parameters:
+        - in: query
+          name: redirect
+          schema:
+            type: string
+          description: Optional redirect URL after successful authentication
+      responses:
+        '302':
+          description: Redirect to Google OAuth
+          headers:
+            Location:
+              schema:
+                type: string
+                example: "https://accounts.google.com/o/oauth2/v2/auth?..."
+
+  /auth/google/callback:
+    get:
+      summary: Google OAuth callback handler
+      description: Handles OAuth callback from Google
+      tags: [OAuth Authentication]
+      parameters:
+        - in: query
+          name: code
+          required: true
+          schema:
+            type: string
+          description: Authorization code from Google
+        - in: query
+          name: state
+          schema:
+            type: string
+          description: CSRF protection state parameter
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: OAuth authentication failed
+
+  /auth/github:
+    get:
+      summary: Initiate GitHub OAuth flow
+      description: Redirects to GitHub OAuth authorization
+      tags: [OAuth Authentication]
+      parameters:
+        - in: query
+          name: redirect
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to GitHub OAuth
+
+  /auth/github/callback:
+    get:
+      summary: GitHub OAuth callback handler
+      tags: [OAuth Authentication]
+      parameters:
+        - in: query
+          name: code
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+
+  /auth/microsoft:
+    get:
+      summary: Initiate Microsoft OAuth flow
+      description: Redirects to Microsoft OAuth authorization
+      tags: [OAuth Authentication]
+      parameters:
+        - in: query
+          name: redirect
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to Microsoft OAuth
+
+  /auth/microsoft/callback:
+    get:
+      summary: Microsoft OAuth callback handler
+      tags: [OAuth Authentication]
+      parameters:
+        - in: query
+          name: code
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+
+  /auth/logout:
+    post:
+      summary: Logout user and invalidate session
+      tags: [Authentication]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                deviceId:
+                  type: string
+                  description: Device to logout from (optional, defaults to current)
+      responses:
+        '200':
+          description: Logout successful
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/session:
+    get:
+      summary: Get current OAuth session info
+      description: Returns authenticated user session details
+      tags: [OAuth Authentication]
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Session info retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+                  oauthProvider:
+                    type: string
+                    enum: [GOOGLE, GITHUB, MICROSOFT]
+                  loginAt:
+                    type: string
+                    format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # Guest User Data Migration
+  /users/migrate-guest-data:
+    post:
+      summary: Migrate guest user data to authenticated account
+      description: Called after OAuth login to transfer localStorage assessment data
+      tags: [User Management]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [guestData]
+              properties:
+                guestData:
+                  type: object
+                  description: Complete guest data from localStorage
+                  properties:
+                    sessionId:
+                      type: string
+                      example: "guest_abc123xyz"
+                    assessments:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          categoryId:
+                            type: string
+                          categoryName:
+                            type: string
+                          startedAt:
+                            type: string
+                            format: date-time
+                          completedAt:
+                            type: string
+                            format: date-time
+                          status:
+                            type: string
+                            enum: [IN_PROGRESS, COMPLETED]
+                          score:
+                            type: number
+                          totalQuestions:
+                            type: integer
+                          answers:
+                            type: array
+                            items:
+                              type: object
+                    inProgress:
+                      type: object
+                      nullable: true
+                    createdAt:
+                      type: string
+                      format: date-time
+      responses:
+        '200':
+          description: Guest data migrated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  migratedCount:
+                    type: integer
+                    description: Number of assessments migrated
+                  duplicatesSkipped:
+                    type: integer
+                    description: Number of duplicate assessments skipped
+                  message:
+                    type: string
+                    example: "Successfully migrated 3 assessments"
+        '400':
+          description: Invalid guest data format
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # Categories Endpoints (Guest-accessible)
+  /categories:
+    get:
+      summary: Get all active assessment categories
+      description: Public endpoint - accessible to guest and authenticated users
+      tags: [Categories]
+      responses:
+        '200':
+          description: Categories retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+
+  # Guest Assessment Endpoints (No auth required - questions served publicly)
+  /guest/questions:
+    get:
+      summary: Get assessment questions for guest users
+      description: Returns 20 random questions for specified category. Guest users store progress in localStorage.
+      tags: [Guest Assessments]
+      parameters:
+        - name: categoryId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Category to generate questions from
+        - name: sessionId
+          in: query
+          schema:
+            type: string
+          description: Optional guest session ID for consistency
+      responses:
+        '200':
+          description: Questions retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  questions:
+                    type: array
+                    minItems: 20
+                    maxItems: 20
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        questionText:
+                          type: string
+                        options:
+                          type: array
+                          items:
+                            type: string
+                          minItems: 4
+                          maxItems: 4
+                        difficulty:
+                          type: string
+                          enum: [BEGINNER, INTERMEDIATE, ADVANCED, EXPERT]
+                        category:
+                          type: string
+                        timeLimit:
+                          type: integer
+                          description: Time limit in seconds (60s per question)
+                  categoryInfo:
+                    $ref: '#/components/schemas/Category'
+                  totalTime:
+                    type: integer
+                    description: Total assessment time in seconds (1200 = 20 minutes)
+        '400':
+          description: Invalid category ID
+        '404':
+          description: Category not found
+
+  # Authenticated Assessment Endpoints (Cloud-synced for logged-in users)
+  # Note: Guest users do NOT call these endpoints - they use localStorage only
+  /assessments:
+    get:
+      summary: Get user's assessment history (authenticated users only)
+      description: Returns cloud-synced assessment history. Guest users use localStorage instead.
+      tags: [Authenticated Assessments]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: categoryId
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Filter by category
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [IN_PROGRESS, COMPLETED, ABANDONED]
+          description: Filter by status
+      responses:
+        '200':
+          description: Assessment history retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assessments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Assessment'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      summary: Start new assessment
+      tags: [Assessments]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [categoryId]
+              properties:
+                categoryId:
+                  type: string
+                  format: uuid
+                  description: Category for the assessment
+      responses:
+        '201':
+          description: Assessment created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assessment'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /assessments/{assessmentId}:
+    get:
+      summary: Get assessment details
+      tags: [Assessments]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Assessment details retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentWithAnswers'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Assessment not found
+
+  /assessments/{assessmentId}/questions/{questionIndex}:
+    get:
+      summary: Get specific question in assessment
+      tags: [Assessments]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: questionIndex
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 19
+      responses:
+        '200':
+          description: Question retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentQuestion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Assessment or question not found
+
+  /assessments/{assessmentId}/answers:
+    post:
+      summary: Submit answer to assessment question
+      tags: [Assessments]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [questionId, answerIndex]
+              properties:
+                questionId:
+                  type: string
+                  format: uuid
+                answerIndex:
+                  type: integer
+                  minimum: 0
+                  maximum: 3
+                timeSpent:
+                  type: integer
+                  minimum: 1
+                  description: Seconds spent on this question
+      responses:
+        '200':
+          description: Answer submitted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isCorrect:
+                    type: boolean
+                  nextQuestionIndex:
+                    type: integer
+                    nullable: true
+                    description: Index of next question, null if assessment complete
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /assessments/{assessmentId}/complete:
+    post:
+      summary: Complete assessment and get results
+      tags: [Assessments]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Assessment completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentResults'
+        '400':
+          description: Assessment cannot be completed (already finished or not all questions answered)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # Sync Endpoints for PWA
+  /sync/queue:
+    get:
+      summary: Get pending sync operations
+      tags: [Sync]
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Sync queue retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SyncOperation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      summary: Submit batch sync operations
+      tags: [Sync]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operations]
+              properties:
+                operations:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SyncOperation'
+      responses:
+        '200':
+          description: Sync operations processed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  processed:
+                    type: integer
+                  failed:
+                    type: integer
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        operationId:
+                          type: string
+                        error:
+                          type: string
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # User Profile Endpoints
+  /profile:
+    get:
+      summary: Get user profile
+      tags: [Profile]
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    put:
+      summary: Update user profile
+      tags: [Profile]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName:
+                  type: string
+                  maxLength: 50
+                lastName:
+                  type: string
+                  maxLength: 50
+                preferences:
+                  type: object
+                  description: User UI preferences and settings
+      responses:
+        '200':
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    AuthResponse:
+      type: object
+      description: OAuth authentication response
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        accessToken:
+          type: string
+          description: JWT access token
+        refreshToken:
+          type: string
+          description: JWT refresh token (optional)
+        guestDataMigrated:
+          type: boolean
+          description: Whether guest localStorage data was migrated
+        migratedAssessmentCount:
+          type: integer
+          description: Number of guest assessments migrated to account
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+          nullable: true
+        oauthProvider:
+          type: string
+          enum: [GOOGLE, GITHUB, MICROSOFT]
+          description: OAuth provider used for authentication
+        oauthProviderId:
+          type: string
+          description: Unique user ID from OAuth provider
+        emailVerified:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    UserProfile:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            assessmentStats:
+              type: object
+              properties:
+                totalAssessments:
+                  type: integer
+                averageScore:
+                  type: number
+                  format: float
+                categoriesCompleted:
+                  type: integer
+                bestCategory:
+                  type: string
+                  nullable: true
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        iconUrl:
+          type: string
+          nullable: true
+        difficulty:
+          type: string
+          enum: [BEGINNER, INTERMEDIATE, ADVANCED]
+        questionCount:
+          type: integer
+
+    Assessment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        categoryId:
+          type: string
+          format: uuid
+        categoryName:
+          type: string
+        status:
+          type: string
+          enum: [IN_PROGRESS, COMPLETED, ABANDONED]
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        timeLimit:
+          type: integer
+          description: Time limit in seconds
+        timeElapsed:
+          type: integer
+          description: Time spent in seconds
+        score:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 100
+        totalQuestions:
+          type: integer
+        correctAnswers:
+          type: integer
+          nullable: true
+        currentQuestionIndex:
+          type: integer
+        syncStatus:
+          type: string
+          enum: [SYNCED, PENDING_SYNC, CONFLICT]
+
+    AssessmentWithAnswers:
+      allOf:
+        - $ref: '#/components/schemas/Assessment'
+        - type: object
+          properties:
+            answers:
+              type: array
+              items:
+                $ref: '#/components/schemas/AssessmentAnswer'
+
+    AssessmentAnswer:
+      type: object
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        userAnswerIndex:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 3
+        isCorrect:
+          type: boolean
+          nullable: true
+        timeSpent:
+          type: integer
+        answeredAt:
+          type: string
+          format: date-time
+          nullable: true
+        syncStatus:
+          type: string
+          enum: [SYNCED, PENDING_SYNC]
+
+    AssessmentQuestion:
+      type: object
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        questionText:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+          minItems: 4
+          maxItems: 4
+        questionIndex:
+          type: integer
+        timeRemaining:
+          type: integer
+          description: Seconds remaining in assessment
+
+    AssessmentResults:
+      type: object
+      properties:
+        assessment:
+          $ref: '#/components/schemas/Assessment'
+        questions:
+          type: array
+          items:
+            type: object
+            properties:
+              questionId:
+                type: string
+                format: uuid
+              questionText:
+                type: string
+              options:
+                type: array
+                items:
+                  type: string
+              correctAnswerIndex:
+                type: integer
+              userAnswerIndex:
+                type: integer
+                nullable: true
+              isCorrect:
+                type: boolean
+              explanation:
+                type: string
+              sourceUrl:
+                type: string
+                nullable: true
+              timeSpent:
+                type: integer
+
+    SyncOperation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        operation:
+          type: string
+          enum: [CREATE_ASSESSMENT, SUBMIT_ANSWER, UPDATE_PROGRESS]
+        entityType:
+          type: string
+        entityId:
+          type: string
+          format: uuid
+        data:
+          type: object
+        status:
+          type: string
+          enum: [PENDING, PROCESSING, COMPLETED, FAILED]
+        createdAt:
+          type: string
+          format: date-time
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+        hasNext:
+          type: boolean
+        hasPrev:
+          type: boolean
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          nullable: true
+
+  responses:
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

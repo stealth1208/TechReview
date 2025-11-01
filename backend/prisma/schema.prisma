@@ -1,0 +1,211 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum QuestionDifficulty {
+  MIDDLE
+  SENIOR
+}
+
+enum QuestionSource {
+  AI_GENERATED
+  MANUAL
+}
+
+enum AssessmentStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum DeviceType {
+  DESKTOP
+  MOBILE
+  TABLET
+}
+
+enum SyncStatus {
+  SYNCED
+  PENDING_SYNC
+  CONFLICT
+}
+
+enum SyncOperation {
+  CREATE_ASSESSMENT
+  SUBMIT_ANSWER
+  UPDATE_PROGRESS
+}
+
+enum QueueStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  passwordHash    String
+  firstName       String?
+  lastName        String?
+  profilePicture  String?
+  preferences     String?    @default("{}")
+  emailVerified   Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  lastLoginAt     DateTime?
+
+  // Relationships
+  assessments Assessment[]
+  sessions    UserSession[]
+  syncQueue   SyncQueue[]
+
+  @@map("users")
+}
+
+model Category {
+  id            String     @id @default(cuid())
+  name          String     @unique
+  description   String?
+  iconUrl       String?
+  difficulty    Difficulty @default(INTERMEDIATE)
+  isActive      Boolean    @default(true)
+  questionCount Int        @default(0)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  // Relationships
+  questions   Question[]
+  assessments Assessment[]
+
+  @@map("categories")
+}
+
+model Question {
+  id                  String             @id @default(cuid())
+  categoryId          String
+  questionText        String
+  options             String // JSON string of 4 answer choices
+  correctAnswerIndex  Int // 0-3
+  explanation         String
+  sourceUrl           String?
+  difficulty          QuestionDifficulty
+  isActive            Boolean            @default(true)
+  usageCount          Int                @default(0)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  createdBy           QuestionSource
+
+  // Relationships
+  category          Category           @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  assessmentAnswers AssessmentAnswer[]
+
+  @@index([categoryId, isActive])
+  @@map("questions")
+}
+
+model Assessment {
+  id                   String           @id @default(cuid())
+  userId               String
+  categoryId           String
+  status               AssessmentStatus
+  startedAt            DateTime
+  completedAt          DateTime?
+  timeLimit            Int              @default(1200) // 20 minutes in seconds
+  timeElapsed          Int              @default(0)
+  score                Int? // Percentage 0-100
+  totalQuestions       Int              @default(20)
+  correctAnswers       Int?
+  currentQuestionIndex Int              @default(0)
+  questionsOrder       String // JSON string of question IDs
+  deviceInfo           String?            @default("{}")
+  syncStatus           SyncStatus       @default(SYNCED)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  // Relationships
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category          @relation(fields: [categoryId], references: [id])
+  answers AssessmentAnswer[]
+
+  @@index([userId, createdAt])
+  @@index([status, updatedAt])
+  @@map("assessments")
+}
+
+model AssessmentAnswer {
+  id              String     @id @default(cuid())
+  assessmentId    String
+  questionId      String
+  userAnswerIndex Int? // 0-3, null if not answered
+  isCorrect       Boolean?
+  timeSpent       Int        @default(0) // seconds
+  answeredAt      DateTime?
+  syncStatus      SyncStatus @default(SYNCED)
+  createdAt       DateTime   @default(now())
+
+  // Relationships
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  question   Question   @relation(fields: [questionId], references: [id])
+
+  @@unique([assessmentId, questionId])
+  @@index([assessmentId])
+  @@map("assessment_answers")
+}
+
+model UserSession {
+  id             String     @id @default(cuid())
+  userId         String
+  deviceId       String
+  refreshToken   String
+  deviceType     DeviceType
+  browserInfo    String?
+  ipAddress      String?
+  userAgent      String?
+  isActive       Boolean    @default(true)
+  lastActivityAt DateTime
+  expiresAt      DateTime
+  createdAt      DateTime   @default(now())
+
+  // Relationships
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId])
+  @@index([userId, isActive])
+  @@map("user_sessions")
+}
+
+model SyncQueue {
+  id            String        @id @default(cuid())
+  userId        String
+  operation     SyncOperation
+  entityType    String
+  entityId      String
+  data          String
+  status        QueueStatus   @default(PENDING)
+  retryCount    Int           @default(0)
+  lastAttemptAt DateTime?
+  errorMessage  String?
+  createdAt     DateTime      @default(now())
+
+  // Relationships
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("sync_queue")
+}
