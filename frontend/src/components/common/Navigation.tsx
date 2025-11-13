@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAppSelector } from '../../hooks/useAppSelector';
-import '../styles/Navigation.css';
+import '../../styles/Navigation.css';
 
 export default function Navigation() {
   const { isAuthenticated, user } = useAppSelector((state) => state.auth);

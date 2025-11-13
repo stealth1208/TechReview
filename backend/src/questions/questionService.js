@@ -311,22 +311,32 @@ async function getRandomQuestionsForAssessment(categoryId, count = 20) {
       },
       select: {
         id: true,
-        question: true,
+        questionText: true,
         options: true,
-        correctAnswer: true,
+        correctAnswerIndex: true,
         explanation: true,
         difficulty: true,
-        tags: true
+        sourceUrl: true
       }
     });
 
-    if (questions.length < count) {
-      throw new Error(`Not enough questions available. Need ${count}, found ${questions.length}`);
+    if (questions.length === 0) {
+      throw new Error(`No questions available for this category`);
     }
 
-    // Shuffle and select
+    if (questions.length < count) {
+      console.warn(`Not enough questions available. Requested ${count}, found ${questions.length}. Returning all available questions.`);
+    }
+
+    // Shuffle and select (return all if less than requested count)
     const shuffled = questions.sort(() => 0.5 - Math.random());
-    return shuffled.slice(0, count);
+    const selectedQuestions = shuffled.slice(0, Math.min(count, questions.length));
+
+    // Parse JSON options string to array
+    return selectedQuestions.map(q => ({
+      ...q,
+      options: typeof q.options === 'string' ? JSON.parse(q.options) : q.options
+    }));
   } catch (error) {
     console.error('Error getting random questions for assessment:', error);
     throw error;

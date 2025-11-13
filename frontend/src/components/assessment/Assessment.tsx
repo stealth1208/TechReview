@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { assessmentService, type AssessmentQuestion } from '../../services/assessmentService';
+import { useAppDispatch } from '../../hooks/useAppDispatch';
+import { submitAssessment as submitAssessmentAction } from '../../store/slices/assessmentSlice';
 import { AssessmentTimer } from './AssessmentTimer';
 import { AssessmentQuestion as QuestionComponent } from './AssessmentQuestion';
 import { AssessmentProgress } from './AssessmentProgress';
@@ -116,12 +118,33 @@ export const Assessment: React.FC = () => {
     }
   };
 
+  const dispatch = useAppDispatch();
+
   const loadResults = async () => {
     if (!assessmentId) return;
 
     try {
       const response = await assessmentService.getAssessmentResults(assessmentId);
       setResults(response.data);
+      // Populate Redux assessment state with final score and answers so Results view reads correct flags
+      try {
+        const serverResults = response.data as any;
+        const scoreFromServer = serverResults.assessment?.score ?? serverResults.scoreBreakdown?.score ?? null;
+        const transformedAnswers = (serverResults.answers || []).map((a: any) => ({
+          questionId: a.question?.id || a.questionId || a.question?.questionId,
+          selectedAnswerIndex: a.selectedAnswer ?? a.userAnswerIndex ?? a.selectedAnswerIndex ?? null,
+          isCorrect: a.isCorrect ?? false
+        }));
+
+        if (scoreFromServer !== null) {
+          dispatch(submitAssessmentAction({ score: scoreFromServer, answers: transformedAnswers }));
+        } else {
+          // still dispatch answers if available
+          dispatch(submitAssessmentAction({ score: 0, answers: transformedAnswers }));
+        }
+      } catch (err) {
+        console.warn('Failed to sync server results into Redux store:', err);
+      }
       setShowResults(true);
     } catch (err: any) {
       console.error('Failed to load results:', err);

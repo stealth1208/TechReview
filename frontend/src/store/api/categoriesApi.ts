@@ -15,6 +15,7 @@ export const categoriesApi = baseApi.injectEndpoints({
     getCategories: builder.query<Category[], void>({
       query: () => '/categories',
       providesTags: ['Categories'],
+      transformResponse: (response: { success: boolean; data: Category[] }) => response.data,
     }),
   }),
 });

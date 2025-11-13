@@ -273,6 +273,55 @@ async function searchQuestions(req, res) {
   }
 }
 
+/**
+ * Get random questions for guest users (no authentication required)
+ * This endpoint returns questions without the correct answer index
+ * For use in guest assessment mode
+ */
+async function getGuestQuestions(req, res) {
+  try {
+    const { categoryId } = req.query;
+    const count = parseInt(req.query.count) || 20;
+
+    if (!categoryId) {
+      return res.status(400).json({
+        error: 'MISSING_CATEGORY_ID',
+        message: 'Category ID is required'
+      });
+    }
+
+    if (count < 1 || count > 50) {
+      return res.status(400).json({
+        error: 'INVALID_COUNT',
+        message: 'Count must be between 1 and 50'
+      });
+    }
+
+    const questions = await questionService.getRandomQuestionsForAssessment(categoryId, count);
+
+    // Remove correct answer index from questions for guest users
+    const guestQuestions = questions.map(q => {
+      const { correctAnswerIndex, ...questionWithoutAnswer } = q;
+      return questionWithoutAnswer;
+    });
+
+    res.json({
+      success: true,
+      data: {
+        questions: guestQuestions,
+        count: guestQuestions.length,
+        categoryId
+      }
+    });
+  } catch (error) {
+    console.error('Error in getGuestQuestions controller:', error);
+    res.status(500).json({
+      error: 'INTERNAL_ERROR',
+      message: 'Failed to fetch guest questions'
+    });
+  }
+}
+
 module.exports = {
   getQuestionsByCategory,
   getQuestionById,
@@ -280,5 +329,6 @@ module.exports = {
   updateQuestion,
   deleteQuestion,
   getQuestionStats,
-  searchQuestions
+  searchQuestions,
+  getGuestQuestions
 };

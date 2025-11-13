@@ -10,7 +10,7 @@ const { requestLogger, errorHandler } = require('./middleware/logging.js');
 dotenv.config();
 
 const app = express();
-const port = process.env.PORT || 3000;
+const port = process.env.PORT || 3001;
 const prisma = new PrismaClient();
 
 // Request logging

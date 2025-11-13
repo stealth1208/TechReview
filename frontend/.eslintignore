@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+out/
+.next/
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Minified files
+*.min.js
+*.min.css
+
+# Cache
+.eslintcache
+.cache
+
+# Compiled files
+*.tsbuildinfo
+
+# Generated files
+vite.config.ts.timestamp-*
+
+# Service workers
+sw.js
+workbox-*.js

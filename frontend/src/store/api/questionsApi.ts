@@ -13,9 +13,10 @@ interface Question {
 
 export const questionsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getGuestQuestions: builder.query<Question[], string>({
-      query: (categoryId) => `/guest/questions?categoryId=${categoryId}`,
+    getGuestQuestions: builder.query<{ success: boolean; data: { questions: Question[]; count: number; categoryId: string } }, string>({
+      query: (categoryId) => `/questions/guest?categoryId=${categoryId}&count=20`,
       providesTags: ['Questions'],
+      transformResponse: (response: { success: boolean; data: { questions: Question[]; count: number; categoryId: string } }) => response,
     }),
   }),
 });

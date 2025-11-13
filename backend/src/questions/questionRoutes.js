@@ -4,7 +4,11 @@ const { authenticateToken } = require('../middleware/auth');
 
 const router = Router();
 
-// All question routes require authentication
+// Guest routes (no authentication required)
+// GET /api/questions/guest - Get random questions for guest assessment
+router.get('/guest', questionController.getGuestQuestions);
+
+// All other question routes require authentication
 router.use(authenticateToken);
 
 // GET /api/questions/search - Search questions
