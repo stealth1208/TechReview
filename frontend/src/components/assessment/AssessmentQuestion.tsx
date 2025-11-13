@@ -5,7 +5,7 @@ import { answerQuestion } from '../../store/slices/assessmentSlice';
 
 export const AssessmentQuestion: FC = () => {
   const dispatch = useAppDispatch();
-  
+
   // Read current question from Redux
   const { questions, currentQuestionIndex, answers } = useAppSelector(
     (state) => state.assessment
@@ -24,9 +24,9 @@ export const AssessmentQuestion: FC = () => {
   }
 
   const handleAnswerSelect = (answerIndex: number) => {
-    dispatch(answerQuestion({ 
+    dispatch(answerQuestion({
       questionId: currentQuestion.id,
-      selectedAnswerIndex: answerIndex 
+      selectedAnswerIndex: answerIndex
     }));
   };
 
@@ -42,13 +42,6 @@ export const AssessmentQuestion: FC = () => {
         return 'bg-purple-100 text-purple-800';
       default:
         return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const handleKeyPress = (event: React.KeyboardEvent, index: number) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      handleAnswerSelect(index);
     }
   };
 
@@ -78,35 +71,38 @@ export const AssessmentQuestion: FC = () => {
 
       {/* Question Text */}
       <div className="mb-6">
-        <h2 className="text-xl font-medium text-gray-900 leading-relaxed">
+        <h2 id="question-text" className="text-xl font-medium text-gray-900 leading-relaxed">
           {currentQuestion.questionText}
         </h2>
       </div>
 
       {/* Answer Options */}
-      <div className="space-y-3 mb-6">
-        {currentQuestion.options.map((option, index) => (
-          <div
+      <div className="space-y-3 mb-6" role="radiogroup" aria-labelledby="question-text">
+        {currentQuestion?.options?.map((option, index) => (
+          <label
             key={index}
-            className={`relative rounded-lg border-2 p-4 cursor-pointer transition-all duration-200 ${
-              selectedAnswer === index
-                ? 'border-blue-500 bg-blue-50'
-                : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
-            }`}
-            onClick={() => handleAnswerSelect(index)}
-            onKeyPress={(e) => handleKeyPress(e, index)}
-            tabIndex={0}
-            role="radio"
-            aria-checked={selectedAnswer === index}
+            className={`relative rounded-lg border-2 p-4 cursor-pointer transition-all duration-200 flex items-start ${selectedAnswer === index
+              ? 'border-blue-500 bg-blue-50'
+              : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
+              }`}
+            htmlFor={`option-${index}`}
           >
-            <div className="flex items-start">
+            <input
+              type="radio"
+              id={`option-${index}`}
+              name="answer"
+              value={index}
+              checked={selectedAnswer === index}
+              onChange={() => handleAnswerSelect(index)}
+              className="sr-only"
+            />
+            <div className="flex items-start w-full">
               <div className="flex-shrink-0 mr-3 mt-1">
                 <div
-                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                    selectedAnswer === index
-                      ? 'border-blue-500 bg-blue-500'
-                      : 'border-gray-300 bg-white'
-                  }`}
+                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedAnswer === index
+                    ? 'border-blue-500 bg-blue-500'
+                    : 'border-gray-300 bg-white'
+                    }`}
                 >
                   {selectedAnswer === index && (
                     <div className="w-2 h-2 rounded-full bg-white" />
@@ -119,16 +115,15 @@ export const AssessmentQuestion: FC = () => {
                 </span>
               </div>
               <div className="flex-shrink-0 ml-3">
-                <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-sm font-medium ${
-                  selectedAnswer === index
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-gray-200 text-gray-600'
-                }`}>
+                <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-sm font-medium ${selectedAnswer === index
+                  ? 'bg-blue-500 text-white'
+                  : 'bg-gray-200 text-gray-600'
+                  }`}>
                   {String.fromCharCode(65 + index)}
                 </span>
               </div>
             </div>
-          </div>
+          </label>
         ))}
       </div>
 

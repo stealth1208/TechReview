@@ -1,11 +1,11 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import HomePage from './pages/HomePage';
+import AssessmentPage from './pages/AssessmentPage';
+import ResultsPage from './pages/ResultsPage';
 import Layout from './components/common/Layout.tsx';
 import './App.css';
 
-// Placeholder components - will be implemented
-const AssessmentPage = () => <div>Assessment Page - Coming Soon</div>;
-const ResultsPage = () => <div>Results Page - Coming Soon</div>;
+// Placeholder component - will be implemented in Phase 4 (User Story 2)
 const LoginPage = () => <div>Login Page - Coming Soon</div>;
 
 function App() {

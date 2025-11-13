@@ -1,4 +1,4 @@
-import '../styles/CategoryCard.css';
+import '../../styles/CategoryCard.css';
 
 interface Category {
   id: string;

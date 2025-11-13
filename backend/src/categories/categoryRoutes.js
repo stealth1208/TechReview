@@ -4,11 +4,12 @@ const { authenticateToken } = require('../middleware/auth.js');
 
 const router = Router();
 
-// All category routes require authentication
-router.use(authenticateToken);
-
-// GET /api/categories - Get all active categories
+// Public routes (no authentication required)
+// GET /api/categories - Get all active categories (public for guest users)
 router.get('/', categoryController.getAllCategories);
+
+// Protected routes (require authentication)
+router.use(authenticateToken);
 
 // GET /api/categories/:id - Get category by ID
 router.get('/:id', categoryController.getCategoryById);

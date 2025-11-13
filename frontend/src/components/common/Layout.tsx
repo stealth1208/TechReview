@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Navigation from './Navigation';
-import '../styles/Layout.css';
+import '../../styles/Layout.css';
 
 interface LayoutProps {
   children: ReactNode;

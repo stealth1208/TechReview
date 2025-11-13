@@ -86,16 +86,16 @@ Based on plan.md monorepo structure:
 
 **Backend - Guest Questions (Public API)**
 
-- [ ] T038 [P] [US1] Create Question service in backend/src/questions/service.ts with getRandomQuestions(categoryId: string, count: number) function to fetch 20 random questions
-- [ ] T039 [P] [US1] Create AI Question Generator in backend/src/questions/ai-generator.ts with generateQuestion(category: string, difficulty: string) using OpenAI SDK
-- [ ] T040 [US1] Create Question controller in backend/src/questions/controller.ts with GET /guest/questions endpoint (accepts categoryId query param, returns 20 questions without correctAnswerIndex)
-- [ ] T041 [US1] Register Question routes in backend/src/server.ts: GET /api/guest/questions (public, no auth)
+- [X] T038 [P] [US1] Create Question service in backend/src/questions/service.ts with getRandomQuestions(categoryId: string, count: number) function to fetch 20 random questions
+- [X] T039 [P] [US1] Create AI Question Generator in backend/src/questions/ai-generator.ts with generateQuestion(category: string, difficulty: string) using OpenAI SDK
+- [X] T040 [US1] Create Question controller in backend/src/questions/controller.ts with GET /guest/questions endpoint (accepts categoryId query param, returns 20 questions without correctAnswerIndex)
+- [X] T041 [US1] Register Question routes in backend/src/server.ts: GET /api/questions/guest (public, no auth)
 
 **Backend - Database Seeding**
 
-- [ ] T042 [US1] Create seed script in backend/prisma/seed.ts to insert initial categories (React.js, Node.js, Frontend, Backend, TypeScript, JavaScript)
-- [ ] T043 [US1] Create seed script in backend/prisma/seed.ts to generate 50+ sample questions using AI generator (10+ per category with MIDDLE and SENIOR difficulty)
-- [ ] T044 [US1] Add "prisma": {"seed": "ts-node prisma/seed.ts"} to backend/package.json and run: npx prisma db seed
+- [X] T042 [US1] Create seed script in backend/prisma/seed.ts to insert initial categories (React.js, Node.js, Frontend, Backend, TypeScript, JavaScript)
+- [X] T043 [US1] Create seed script in backend/prisma/seed.ts to generate 50+ sample questions using AI generator (10+ per category with MIDDLE and SENIOR difficulty)
+- [X] T044 [US1] Add "prisma": {"seed": "ts-node prisma/seed.ts"} to backend/package.json and run: npx prisma db seed
 
 **Frontend - Redux Toolkit State Management**
 
@@ -126,19 +126,19 @@ Based on plan.md monorepo structure:
 - [X] T060 [US1] Create AssessmentTimer component in frontend/src/components/assessment/AssessmentTimer.tsx reading timeRemaining from timerSlice, dispatching tick every second
 - [X] T061 [US1] Create AssessmentProgress component in frontend/src/components/assessment/AssessmentProgress.tsx reading answers count from assessmentSlice
 - [X] T062 [US1] Create AssessmentResults component in frontend/src/components/assessment/AssessmentResults.tsx reading score and answers from assessmentSlice
-- [ ] T063 [US1] Create QuestionReview component in frontend/src/components/assessment/QuestionReview.tsx showing question, user's answer, correct answer, and explanation with source URL
+- [X] T063 [US1] Create QuestionReview component in frontend/src/components/assessment/QuestionReview.tsx showing question, user's answer, correct answer, and explanation with source URL
 
 **Frontend - Assessment Page**
 
-- [ ] T064 [US1] Create AssessmentPage in frontend/src/pages/AssessmentPage.tsx orchestrating assessment flow using Redux actions: dispatch setQuestions from RTK Query, dispatch startTimer, handle timer expiry
-- [ ] T065 [US1] Implement assessment state management in AssessmentPage: use useGetGuestQuestionsQuery to load questions, dispatch answerQuestion on each answer, auto-submit when timer expires
+- [X] T064 [US1] Create AssessmentPage in frontend/src/pages/AssessmentPage.tsx orchestrating assessment flow using Redux actions: dispatch setQuestions from RTK Query, dispatch startTimer, handle timer expiry
+- [X] T065 [US1] Implement assessment state management in AssessmentPage: use useGetGuestQuestionsQuery to load questions, dispatch answerQuestion on each answer, auto-submit when timer expires
 - [X] T066 [US1] Implement score calculation in frontend/src/utils/scoring.ts: calculate percentage, track correct/incorrect answers
 - [ ] T067 [US1] Add localStorage persistence middleware in Redux store config: save assessment state to localStorage after each action, restore on page load
 
 **Frontend - Results Page**
 
-- [ ] T068 [US1] Create ResultsPage in frontend/src/pages/ResultsPage.tsx using useAppSelector to read score and answers from assessmentSlice, displaying score, review button, and optional "Login to Save" prompt
-- [ ] T069 [US1] Implement question review navigation in ResultsPage: browse all 20 questions with answers and explanations from Redux state
+- [X] T068 [US1] Create ResultsPage in frontend/src/pages/ResultsPage.tsx using useAppSelector to read score and answers from assessmentSlice, displaying score, review button, and optional "Login to Save" prompt
+- [X] T069 [US1] Implement question review navigation in ResultsPage: browse all 20 questions with answers and explanations from Redux state
 
 **Frontend - Routing and Layout**
 
@@ -148,8 +148,8 @@ Based on plan.md monorepo structure:
 
 **Frontend - PWA Basics**
 
-- [ ] T073 [US1] Create PWA manifest in frontend/public/manifest.json with app name "TechAssess", short_name, icons, theme_color, background_color, display: "standalone"
-- [ ] T074 [US1] Add manifest link in frontend/index.html: <link rel="manifest" href="/manifest.json">
+- [X] T073 [US1] Create PWA manifest in frontend/public/manifest.json with app name "TechAssess", short_name, icons, theme_color, background_color, display: "standalone"
+- [X] T074 [US1] Add manifest link in frontend/index.html: <link rel="manifest" href="/manifest.json">
 
 **Checkpoint**: At this point, User Story 1 should be fully functional and testable independently. Guest users can take assessments on web PWA without login. Redux Toolkit manages all state with RTK Query handling API calls.
 
@@ -195,8 +195,8 @@ Based on plan.md monorepo structure:
 **Frontend - Redux Auth State & RTK Query**
 
 - [ ] T099 [P] [US2] Update authSlice in frontend/src/store/slices/authSlice.ts with async thunks: loginSuccess, logout, fetchCurrentUser
-- [ ] T100 [P] [US2] Create authApi in frontend/src/store/api/authApi.ts using RTK Query with endpoints: getCurrentUser (query), logout (mutation), migrateGuestData (mutation)
-- [ ] T101 [P] [US2] Create assessmentsApi in frontend/src/store/api/assessmentsApi.ts with endpoints: createAssessment (mutation), submitAssessment (mutation), getUserAssessments (query)
+- [X] T100 [P] [US2] Create authApi in frontend/src/store/api/authApi.ts using RTK Query with endpoints: getCurrentUser (query), logout (mutation), migrateGuestData (mutation)
+- [X] T101 [P] [US2] Create assessmentsApi in frontend/src/store/api/assessmentsApi.ts with endpoints: createAssessment (mutation), submitAssessment (mutation), getUserAssessments (query)
 
 **Frontend - OAuth Authentication UI**
 
@@ -252,7 +252,7 @@ Based on plan.md monorepo structure:
 
 **Frontend - Redux History State & RTK Query**
 
-- [ ] T127 [P] [US3] Add history endpoints to assessmentsApi in frontend/src/store/api/assessmentsApi.ts: getAssessmentStats (query), getAssessmentTrends (query with categoryId param), getAssessmentDetails (query with id param)
+- [X] T127 [P] [US3] Add history endpoints to assessmentsApi in frontend/src/store/api/assessmentsApi.ts: getAssessmentStats (query), getAssessmentTrends (query with categoryId param), getAssessmentDetails (query with id param)
 - [ ] T128 [P] [US3] Create historySlice in frontend/src/store/slices/historySlice.ts with state: selectedCategoryFilter, dateRange, sortOrder, and actions: setFilter, setSortOrder
 
 **Frontend - Assessment History UI**
